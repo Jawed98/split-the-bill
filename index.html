@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Splitwise the Tab — Bill Splitter</title>
+<meta name="description" content="Split any bill evenly or unevenly, with tax and tip handled per person. Free, no signup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1A1818;
+    --paper: #FAF7F0;
+    --paper-shadow: #D9D2C2;
+    --stamp: #C44536;
+    --ledger: #5C7C6E;
+    --desk: #E4DFD2;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--desk);
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(0,0,0,0.03) 0, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(0,0,0,0.03) 0, transparent 50%);
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px 80px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .receipt { animation: dropIn 0.5s cubic-bezier(.2,.8,.2,1); }
+    @keyframes dropIn {
+      from { opacity: 0; transform: translateY(-14px) rotate(-0.6deg); }
+      to { opacity: 1; transform: translateY(0) rotate(0deg); }
+    }
+  }
+
+  .receipt {
+    width: 100%;
+    max-width: 460px;
+    background: var(--paper);
+    box-shadow: 0 24px 50px -20px rgba(26,24,24,0.35), 0 2px 0 rgba(26,24,24,0.04);
+    position: relative;
+    padding: 0 0 32px;
+  }
+
+  .perforation {
+    height: 14px;
+    width: 100%;
+    background-image: radial-gradient(circle at 7px 7px, var(--desk) 7px, transparent 7.5px);
+    background-size: 14px 14px;
+    background-position: -7px -7px;
+  }
+
+  .perforation.bottom { transform: scaleY(-1); }
+
+  header.top {
+    text-align: center;
+    padding: 28px 32px 20px;
+    border-bottom: 1px dashed var(--paper-shadow);
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ledger);
+    margin: 0 0 6px;
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .sub {
+    font-size: 13px;
+    color: #6b6560;
+    margin: 6px 0 0;
+  }
+
+  section {
+    padding: 24px 32px;
+    border-bottom: 1px dashed var(--paper-shadow);
+  }
+
+  section:last-of-type { border-bottom: none; }
+
+  label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #8a8378;
+    margin-bottom: 6px;
+  }
+
+  .row-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+
+  input[type="number"], input[type="text"] {
+    width: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    border: none;
+    border-bottom: 2px solid var(--ink);
+    background: transparent;
+    padding: 6px 2px;
+    color: var(--ink);
+    outline: none;
+  }
+
+  input::placeholder { color: #b3ada1; }
+
+  input:focus {
+    border-bottom-color: var(--stamp);
+  }
+
+  .currency-prefix {
+    position: relative;
+  }
+
+  .currency-prefix::before {
+    content: attr(data-currency);
+    position: absolute;
+    left: 2px;
+    top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: #8a8378;
+    pointer-events: none;
+  }
+
+  .currency-prefix input {
+    padding-left: 24px;
+  }
+
+  .people-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .person-row {
+    display: grid;
+    grid-template-columns: 1fr 90px 28px;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .person-row input[type="text"] {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    border-bottom: 1px solid var(--paper-shadow);
+  }
+
+  .person-row input[type="number"] {
+    font-size: 13px;
+    text-align: right;
+    border-bottom: 1px solid var(--paper-shadow);
+  }
+
+  .remove-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: #b3ada1;
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+    border-radius: 50%;
+    transition: color 0.15s, background 0.15s;
+  }
+  .remove-btn:hover { color: var(--stamp); background: rgba(196,69,54,0.08); }
+  .remove-btn:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+
+  .add-person {
+    margin-top: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    background: none;
+    border: 1px dashed var(--ledger);
+    color: var(--ledger);
+    padding: 8px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.15s;
+  }
+  .add-person:hover { background: rgba(92,124,110,0.08); }
+  .add-person:focus-visible { outline: 2px solid var(--ledger); outline-offset: 2px; }
+
+  .mode-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 9px 4px;
+    border: 1px solid var(--paper-shadow);
+    background: transparent;
+    color: #8a8378;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.15s;
+  }
+
+  .mode-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .mode-btn:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+
+  .weight-hint {
+    font-size: 12px;
+    color: #8a8378;
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  .totals {
+    padding: 20px 32px;
+  }
+
+  .total-line {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: #6b6560;
+    margin-bottom: 6px;
+  }
+
+  .total-line.grand {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--ink);
+  }
+
+  .itemization {
+    padding: 8px 32px 4px;
+  }
+
+  .item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    padding: 9px 0;
+    border-bottom: 1px dotted var(--paper-shadow);
+  }
+
+  .item-row .name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 14.5px;
+  }
+
+  .item-row .amount {
+    font-weight: 600;
+  }
+
+  .stamp-wrap {
+    text-align: center;
+    padding: 22px 32px 6px;
+  }
+
+  .stamp {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--stamp);
+    border: 2.5px solid var(--stamp);
+    border-radius: 4px;
+    padding: 6px 16px;
+    transform: rotate(-3deg);
+    opacity: 0.88;
+  }
+
+  footer.bottom {
+    padding: 18px 32px 0;
+    text-align: center;
+  }
+
+  .built-for {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: var(--paper);
+    background: var(--ink);
+    padding: 10px 18px;
+    border-radius: 4px;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .built-for:hover { background: var(--stamp); }
+  .built-for:focus-visible { outline: 2px solid var(--stamp); outline-offset: 3px; }
+
+  .credit {
+    margin-top: 16px;
+    font-size: 12px;
+    color: #8a8378;
+    line-height: 1.6;
+  }
+
+  .credit a { color: var(--ledger); text-decoration: underline; }
+
+  .error-msg {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--stamp);
+    margin-top: 8px;
+    min-height: 16px;
+  }
+
+  @media (max-width: 480px) {
+    section, .totals, .itemization, .stamp-wrap, footer.bottom { padding-left: 22px; padding-right: 22px; }
+    header.top { padding-left: 22px; padding-right: 22px; }
+    .person-row { grid-template-columns: 1fr 76px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<main class="receipt">
+  <div class="perforation"></div>
+
+  <header class="top">
+    <p class="eyebrow">Bill Splitter · Itemized Ledger</p>
+    <h1>Splitwise the Tab</h1>
+    <p class="sub">Even split or custom shares — tax and tip included automatically.</p>
+  </header>
+
+  <section>
+    <div class="row-grid">
+      <div class="field">
+        <label for="totalBill">Bill total</label>
+        <div class="currency-prefix" data-currency="₹">
+          <input type="number" id="totalBill" placeholder="0.00" min="0" step="0.01" inputmode="decimal">
+        </div>
+      </div>
+      <div class="field">
+        <label for="tipPercent">Tip %</label>
+        <input type="number" id="tipPercent" placeholder="0" min="0" step="0.5" value="0" inputmode="decimal">
+      </div>
+    </div>
+    <div class="field" style="margin-top:4px;">
+      <label for="taxPercent">Tax % <span style="text-transform:none; letter-spacing:0;">(skip if already included in bill total)</span></label>
+      <input type="number" id="taxPercent" placeholder="0" min="0" step="0.1" value="0" inputmode="decimal">
+    </div>
+  </section>
+
+  <section>
+    <label style="margin-bottom:12px;">Split method</label>
+    <div class="mode-toggle">
+      <button type="button" class="mode-btn active" id="modeEven">Even split</button>
+      <button type="button" class="mode-btn" id="modeShares">By share</button>
+    </div>
+    <p class="weight-hint" id="weightHint" style="display:none;">Give each person a share number (e.g. 2 if they ordered double). Equal shares = equal split.</p>
+  </section>
+
+  <section>
+    <label>People</label>
+    <div class="people-list" id="peopleList"></div>
+    <button type="button" class="add-person" id="addPerson">+ Add person</button>
+    <p class="error-msg" id="errorMsg"></p>
+  </section>
+
+  <div class="totals">
+    <div class="total-line"><span>Subtotal</span><span id="outSubtotal">₹0.00</span></div>
+    <div class="total-line"><span>Tax</span><span id="outTax">₹0.00</span></div>
+    <div class="total-line"><span>Tip</span><span id="outTip">₹0.00</span></div>
+    <div class="total-line grand"><span>Total</span><span id="outTotal">₹0.00</span></div>
+  </div>
+
+  <div class="itemization" id="itemization"></div>
+
+  <div class="stamp-wrap">
+    <span class="stamp">SQUARED UP</span>
+  </div>
+
+  <footer class="bottom">
+    <a class="built-for" href="https://digitalheroesco.com" target="_blank" rel="noopener noreferrer">Built for Digital Heroes</a>
+    <p class="credit">
+      Made by Jawed Ansari — <a href="mailto:ja052119@gmail.com">ja052119@gmail.com</a>
+    </p>
+  </footer>
+
+  <div class="perforation bottom"></div>
+</main>
+
+<script>
+  const state = {
+    mode: 'even',
+    people: [
+      { id: 1, name: 'Person 1', share: 1 },
+      { id: 2, name: 'Person 2', share: 1 }
+    ],
+    nextId: 3
+  };
+
+  const els = {
+    totalBill: document.getElementById('totalBill'),
+    tipPercent: document.getElementById('tipPercent'),
+    taxPercent: document.getElementById('taxPercent'),
+    peopleList: document.getElementById('peopleList'),
+    addPerson: document.getElementById('addPerson'),
+    modeEven: document.getElementById('modeEven'),
+    modeShares: document.getElementById('modeShares'),
+    weightHint: document.getElementById('weightHint'),
+    outSubtotal: document.getElementById('outSubtotal'),
+    outTax: document.getElementById('outTax'),
+    outTip: document.getElementById('outTip'),
+    outTotal: document.getElementById('outTotal'),
+    itemization: document.getElementById('itemization'),
+    errorMsg: document.getElementById('errorMsg')
+  };
+
+  function fmt(n) {
+    if (!isFinite(n)) n = 0;
+    return '₹' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d)(?=\.))/g, ',').replace(/(\d)(?=(\d{3})+\.\d{2}$)/g, '$1');
+  }
+
+  // simpler, reliable formatter (avoids the over-engineered regex above edge cases)
+  function money(n) {
+    if (!isFinite(n) || isNaN(n)) n = 0;
+    return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function renderPeople() {
+    els.peopleList.innerHTML = '';
+    state.people.forEach((p) => {
+      const row = document.createElement('div');
+      row.className = 'person-row';
+
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.value = p.name;
+      nameInput.placeholder = 'Name';
+      nameInput.setAttribute('aria-label', 'Name');
+      nameInput.addEventListener('input', (e) => { p.name = e.target.value; renderResults(); });
+
+      const shareInput = document.createElement('input');
+      shareInput.type = 'number';
+      shareInput.min = '0';
+      shareInput.step = '0.5';
+      shareInput.value = p.share;
+      shareInput.setAttribute('aria-label', 'Share');
+      shareInput.style.display = state.mode === 'shares' ? '' : 'none';
+      shareInput.addEventListener('input', (e) => {
+        p.share = parseFloat(e.target.value) || 0;
+        renderResults();
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'remove-btn';
+      removeBtn.innerHTML = '&times;';
+      removeBtn.setAttribute('aria-label', 'Remove ' + (p.name || 'person'));
+      removeBtn.addEventListener('click', () => {
+        if (state.people.length <= 2) {
+          els.errorMsg.textContent = 'You need at least 2 people to split a bill.';
+          return;
+        }
+        state.people = state.people.filter(person => person.id !== p.id);
+        renderPeople();
+        renderResults();
+      });
+
+      row.appendChild(nameInput);
+      row.appendChild(shareInput);
+      row.appendChild(removeBtn);
+      els.peopleList.appendChild(row);
+    });
+  }
+
+  function renderResults() {
+    els.errorMsg.textContent = '';
+
+    const bill = parseFloat(els.totalBill.value) || 0;
+    const taxPct = parseFloat(els.taxPercent.value) || 0;
+    const tipPct = parseFloat(els.tipPercent.value) || 0;
+
+    const tax = bill * (taxPct / 100);
+    const tip = bill * (tipPct / 100);
+    const total = bill + tax + tip;
+
+    els.outSubtotal.textContent = money(bill);
+    els.outTax.textContent = money(tax);
+    els.outTip.textContent = money(tip);
+    els.outTotal.textContent = money(total);
+
+    els.itemization.innerHTML = '';
+
+    if (bill <= 0) {
+      const hint = document.createElement('p');
+      hint.style.cssText = 'font-family:"JetBrains Mono",monospace; font-size:12.5px; color:#8a8378; padding:8px 0;';
+      hint.textContent = 'Enter a bill total to see each person\'s share.';
+      els.itemization.appendChild(hint);
+      return;
+    }
+
+    let shares;
+    if (state.mode === 'even') {
+      const each = total / state.people.length;
+      shares = state.people.map(p => ({ name: p.name || 'Person', amount: each }));
+    } else {
+      const totalShares = state.people.reduce((sum, p) => sum + (p.share || 0), 0);
+      if (totalShares <= 0) {
+        els.errorMsg.textContent = 'Enter at least one share greater than 0.';
+        shares = state.people.map(p => ({ name: p.name || 'Person', amount: 0 }));
+      } else {
+        shares = state.people.map(p => ({
+          name: p.name || 'Person',
+          amount: total * ((p.share || 0) / totalShares)
+        }));
+      }
+    }
+
+    shares.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'name';
+      nameSpan.textContent = s.name;
+      const amtSpan = document.createElement('span');
+      amtSpan.className = 'amount';
+      amtSpan.textContent = money(s.amount);
+      row.appendChild(nameSpan);
+      row.appendChild(amtSpan);
+      els.itemization.appendChild(row);
+    });
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    els.modeEven.classList.toggle('active', mode === 'even');
+    els.modeShares.classList.toggle('active', mode === 'shares');
+    els.weightHint.style.display = mode === 'shares' ? 'block' : 'none';
+    renderPeople();
+    renderResults();
+  }
+
+  els.modeEven.addEventListener('click', () => setMode('even'));
+  els.modeShares.addEventListener('click', () => setMode('shares'));
+
+  els.addPerson.addEventListener('click', () => {
+    state.people.push({ id: state.nextId++, name: 'Person ' + state.people.length + 1, share: 1 });
+    renderPeople();
+    renderResults();
+  });
+
+  [els.totalBill, els.tipPercent, els.taxPercent].forEach(el => {
+    el.addEventListener('input', renderResults);
+  });
+
+  renderPeople();
+  renderResults();
+</script>
+
+</body>
+</html>
